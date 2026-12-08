@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Ruler, Search, Trash2, ChevronDown, Loader2, Phone, Calendar, Download, Settings2, RefreshCw, Plus, Pencil, AlertTriangle } from "lucide-react";
+import { Ruler, Search, Trash2, ChevronDown, Loader2, Phone, Calendar, Download, Settings2, RefreshCw, Pencil, AlertTriangle } from "lucide-react";
 import MeasurementEditor from "./MeasurementEditor";
 import OptionsManager from "./MeasurementOptionsManager";
 import NeckTypeIcon from "./NeckTypeIcon";
@@ -200,24 +200,24 @@ export default function Measurements({
 
   return (
     <div className="space-y-5">
-      {/* Header: title, period, date range, actions */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      {/* Header: title, then one toolbar row with period, date range and export */}
+      <div className="space-y-4">
         <div>
           <h2 className="text-3xl font-black text-[#000000] tracking-tight flex items-center gap-2">
             <Ruler className="w-6 h-6 text-[#5A010B]" /> Measurements
           </h2>
           <p className="text-xs font-semibold text-black/60 mt-1">Tailoring measurements for your customers</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-1 bg-white border border-black/10 rounded-full px-3 py-1.5 shadow-sm">
-            <span className="text-[9px] font-black uppercase tracking-wider text-black/60 mr-1">Period:</span>
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 bg-white border border-black/10 rounded-2xl sm:rounded-full px-3 py-1.5 shadow-sm whitespace-nowrap max-w-full self-start lg:self-auto">
+            <span className="text-[9px] font-black uppercase tracking-wider text-black/60 mr-1 shrink-0">Period:</span>
             {PERIODS.map((p) => {
               const active = activePeriod === p.id;
               return (
                 <button
                   key={p.id}
                   onClick={() => selectPeriod(p.id)}
-                  className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors ${
                     active ? "bg-[#5A010B] text-white" : "text-[#000000] hover:bg-black/5"
                   }`}
                 >
@@ -226,22 +226,16 @@ export default function Measurements({
               );
             })}
           </div>
-          <div className="flex items-center gap-2 bg-white border border-black/10 rounded-full px-4 py-1.5 shadow-sm text-[9px] font-black uppercase tracking-wider">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white border border-black/10 rounded-full px-4 py-2 shadow-sm text-[9px] font-black uppercase tracking-wider self-start lg:self-auto">
             From:
             <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
             To:
             <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
           </div>
           <button
-            onClick={() => setEditing(null)}
-            className="text-xs font-black uppercase tracking-wider bg-[#5A010B] text-white hover:bg-[#3F0008] px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Add Measurement
-          </button>
-          <button
             onClick={exportExcel}
             disabled={visible.length === 0}
-            className="text-xs font-black uppercase tracking-wider border-2 border-[#5A010B] text-[#5A010B] bg-white hover:bg-[#5A010B]/5 disabled:opacity-40 px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer"
+            className="lg:ml-auto shrink-0 self-start lg:self-auto whitespace-nowrap text-xs font-black uppercase tracking-wider border-2 border-[#5A010B] text-[#5A010B] bg-white hover:bg-[#5A010B]/5 disabled:opacity-40 px-5 py-2 rounded-full flex items-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4" /> Export Excel
           </button>
@@ -328,7 +322,7 @@ export default function Measurements({
           <Ruler className="w-8 h-8 mx-auto text-black/20 mb-2" />
           <p className="text-sm font-bold text-black/60">No measurements found</p>
           <p className="text-[11px] text-black/40 mt-1 px-4">
-            Use Add Measurement above, or the ruler icon on a billing item. Bill measurements appear here once the bill is completed or saved as an advance order.
+            Add measurements with the ruler icon on a billing item. Bill measurements appear here once the bill is completed or saved as an advance order.
           </p>
         </div>
       ) : (
