@@ -18,7 +18,6 @@ import {
   Calendar,
   Clock,
   ArrowUpDown,
-  RefreshCw,
 } from "lucide-react";
 import { OrderWithRelations } from "@/lib/types";
 import { markCreditOrderPaid, updateCreditDueDate } from "@/app/pos/actions";
@@ -208,6 +207,51 @@ export default function OutstandingCredits({
   const filteredHistory = useMemo(() => {
     return allHistory.filter((o) => matchesSearch(o, search)).filter(matchesDate);
   }, [allHistory, search, searchName, searchPhone, fromDate, toDate, datePreset]);
+
+  // Export CSV: every row of the active tab (Outstanding or Settled History) that passes the
+  // current search / period / date filters — the same rows the table shows, not just one page.
+  const exportCSV = () => {
+    const isOutstanding = activeTab === "outstanding";
+    const list = isOutstanding ? filteredOutstanding : filteredHistory;
+    if (list.length === 0) {
+      toast.error(isOutstanding ? "No outstanding credit bills to export for the current filters." : "No settled credit bills to export for the current filters.");
+      return;
+    }
+    const ymd = (v: string | null | undefined) => {
+      if (!v) return "";
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    };
+    const headers = isOutstanding
+      ? ["Invoice No", "Bill Date", "Customer Name", "Mobile", "Total Bill Amount", "Paid Amount", "Outstanding Amount", "Due Date", "Days Overdue"]
+      : ["Invoice No", "Bill Date", "Customer Name", "Mobile", "Total Bill Amount", "Paid Amount", "Outstanding Amount", "Due Date", "Settled On"];
+    const rows = list.map((o) => {
+      const t = calculateOrderTotals(o);
+      return [
+        o.invoice_number || o.invoice_no || o.invoiceNo || o.order_id || `#INV-${String(o.id).slice(0, 8).toUpperCase()}`,
+        ymd(o.bill_date || o.created_at),
+        o.customer_name || "Guest",
+        o.customer_phone || "",
+        t.total.toFixed(2),
+        t.paid.toFixed(2),
+        t.balance.toFixed(2),
+        o.credit_due_date || "",
+        isOutstanding ? (o.daysOverdue > 0 ? String(o.daysOverdue) : "0") : ymd(o.credit_paid_at || o.bill_date),
+      ];
+    });
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    // BOM so Excel opens the file as UTF-8.
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${isOutstanding ? "Outstanding_Credits" : "Settled_Credits"}_${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   // Metric KPI Cards Calculation (respects active date/period filters)
   const totalReceived = useMemo(() => {
@@ -465,14 +509,14 @@ export default function OutstandingCredits({
             </label>
           </div>
 
-          {onOrdersUpdated && (
-            <button
-              onClick={() => onOrdersUpdated()}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-[#5A010B] bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-[#5A010B] hover:bg-[#5A010B]/10 transition-colors cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4" /> Refresh
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={exportCSV}
+            title={activeTab === "outstanding" ? "Download the outstanding credit bills as CSV" : "Download the settled credit bills as CSV"}
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-[#5A010B] bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-[#5A010B] hover:bg-[#5A010B]/10 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
         </div>
       </div>
 

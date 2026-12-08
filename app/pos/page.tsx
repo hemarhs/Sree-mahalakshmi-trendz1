@@ -219,6 +219,7 @@ type CatalogItem = {
   nameTa?: string;
   variants?: ProductVariant[];
   showInBilling?: boolean;
+  createdAt?: string; // products.created_at — inventory lists products in the order they were added
   variantName?: string; // set on billing-only entries expanded from a variant
   baseId?: string; // billing-only entries: the catalog id of the parent product
 };
@@ -728,9 +729,10 @@ export default function POSBilling() {
   >("date");
   const [expenseSortOrder, setExpenseSortOrder] = useState<"asc" | "desc">("desc");
 
+  // Default "created": oldest product first, newly added products at the end.
   const [inventorySortField, setInventorySortField] = useState<
-    "name" | "price" | "gst"
-  >("name");
+    "created" | "name" | "price" | "gst"
+  >("created");
   const [inventorySortOrder, setInventorySortOrder] = useState<"asc" | "desc">("asc");
 
   const [orderSortField, setOrderSortField] = useState<
@@ -828,6 +830,7 @@ export default function POSBilling() {
       nameTa: p.name_ta || undefined,
       variants: p.variants && p.variants.length ? p.variants : undefined,
       showInBilling: p.show_in_billing !== false,
+      createdAt: p.created_at ? String(p.created_at) : undefined,
     };
   };
 
@@ -3521,6 +3524,15 @@ export default function POSBilling() {
   const lowStockProducts = inventoryProducts.filter(isLowStock);
   const outOfStockCount = lowStockProducts.filter((p) => (p.stockQuantity ?? 0) <= 0).length;
 
+  // Creation order from products.created_at (oldest first); rows without a timestamp go last.
+  const byCreationOrder = (a: CatalogItem, b: CatalogItem) => {
+    const ta = a.createdAt ? Date.parse(a.createdAt) : NaN;
+    const tb = b.createdAt ? Date.parse(b.createdAt) : NaN;
+    const va = Number.isNaN(ta) ? Number.MAX_SAFE_INTEGER : ta;
+    const vb = Number.isNaN(tb) ? Number.MAX_SAFE_INTEGER : tb;
+    return va - vb || (a.name || "").localeCompare(b.name || "") || a.id.localeCompare(b.id);
+  };
+
   const filteredInventory = inventoryProducts
     .filter((p) => !showLowStockOnly || isLowStock(p))
     .filter((p) => inventoryCategoryFilter === "ALL" || (p.category || "") === inventoryCategoryFilter)
@@ -3550,7 +3562,9 @@ export default function POSBilling() {
     })
     .sort((a, b) => {
       let comparison = 0;
-      if (inventorySortField === "name") {
+      if (inventorySortField === "created") {
+        comparison = byCreationOrder(a, b);
+      } else if (inventorySortField === "name") {
         comparison = (a.name || "").localeCompare(b.name || "");
       } else if (inventorySortField === "price") {
         comparison = (a.price ?? 0) - (b.price ?? 0);
@@ -3942,7 +3956,8 @@ export default function POSBilling() {
       "Category",
       "Price",
     ];
-    const rows = inventoryProducts.map((p) => [
+    // p.id is the products.id primary key (UUID) exactly as stored; rows follow the inventory's creation order.
+    const rows = [...inventoryProducts].sort(byCreationOrder).map((p) => [
       p.id,
       p.name,
       p.desc || "",
