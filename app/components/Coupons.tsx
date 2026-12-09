@@ -49,13 +49,13 @@ const buildMessage = (c: CouponItem, name?: string) => {
   const who = name && name.trim() ? name.trim() : '';
   const lines = [
     `👑 *${BRAND_EN.toUpperCase()}* 👑`,
-    "_The Gentleman's Privilege_",
+    '_A Festive Privilege, just for you_',
     '━━━━━━━━━━━━━━━',
     '',
     who ? `Dear *${who}*,` : 'Dear Valued Customer,',
     c.sent_only ? 'An exclusive privilege, reserved only for you.' : 'An exclusive privilege, curated for you.',
     '',
-    `🎩 *${c.percentage}% OFF*${c.min_order_value ? ` on purchases above ${inr(c.min_order_value)}` : ' on your next purchase'}`,
+    `🎁 *${c.percentage}% OFF*${c.min_order_value ? ` on purchases above ${inr(c.min_order_value)}` : ' on your next purchase'}`,
     `🔑 Privilege Code: *${c.code}*`,
   ];
   if (c.expiry_date) lines.push(`⏳ Valid till *${fmtDate(c.expiry_date)}*`);
