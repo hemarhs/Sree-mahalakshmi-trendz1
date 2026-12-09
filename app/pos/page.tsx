@@ -3576,7 +3576,7 @@ export default function POSBilling() {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center font-sans">
+      <div className="min-h-dvh bg-[#FFFFFF] flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#5A010B]"></div>
           <span className="text-xs text-[#000000] font-bold uppercase tracking-wider">
@@ -3589,7 +3589,7 @@ export default function POSBilling() {
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen w-full relative overflow-hidden font-sans bg-[#2A0005] text-white flex items-center">
+      <div className="min-h-dvh w-full relative overflow-hidden font-sans bg-[#2A0005] text-white flex items-center">
         {/* Soft gold glow top-left, dark gradient base */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.16),transparent_55%),linear-gradient(135deg,#2A0005_0%,#3F0008_45%,#5A010B_100%)]" />
 
@@ -4043,7 +4043,7 @@ export default function POSBilling() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#000000] flex flex-row font-sans overflow-hidden">
+    <div className="min-h-dvh bg-[#FFFFFF] text-[#000000] flex flex-row font-sans overflow-hidden">
       <CreditDueNotifier />
       {/* Category Management Modal */}
       {showCategoryModal && (
@@ -4208,7 +4208,7 @@ export default function POSBilling() {
         );
         return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-black/10 w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl border border-black/10 w-full max-w-3xl max-h-[92dvh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="px-6 py-4 border-b border-[#D4AF37]/30 bg-gradient-to-br from-[#FBF3DE] via-white to-[#F6E7BF] flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
@@ -4494,7 +4494,7 @@ export default function POSBilling() {
 
       {/* Collapsible Left Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 bottom-0 left-0 bg-shop text-[#FFFFFF] flex flex-col h-screen max-h-screen shrink-0 shadow-2xl z-40 transition-all duration-300 ease-in-out ${isSidebarOpen ? "w-64 border-r border-white/20 translate-x-0" : "w-0 min-w-0 border-r-0 -translate-x-64 overflow-hidden"}`}
+        className={`fixed lg:sticky top-0 bottom-0 left-0 bg-shop text-[#FFFFFF] flex flex-col h-dvh max-h-dvh shrink-0 shadow-2xl z-40 transition-all duration-300 ease-in-out ${isSidebarOpen ? "w-64 border-r border-white/20 translate-x-0" : "w-0 min-w-0 border-r-0 -translate-x-64 overflow-hidden"}`}
       >
         <div className="w-64 flex flex-col h-full shrink-0 overflow-hidden relative">
           {/* Header branding - Fixed Static Header */}
@@ -4522,7 +4522,14 @@ export default function POSBilling() {
           </div>
 
           {/* Navigation Links - Independently Scrollable */}
-          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+          <nav
+            onClick={(e) => {
+              // On phones/tablets the menu is an overlay drawer: close it once a section is tapped
+              if ((e.target as HTMLElement).closest("button") && window.innerWidth < 1024) {
+                setIsSidebarOpen(false);
+              }
+            }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 space-y-1.5 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
             <button
               onClick={() => {
                 setActiveTab("billing");
@@ -4726,7 +4733,7 @@ export default function POSBilling() {
           </nav>
 
           {/* Bottom Footer Section (Logout + Staff Badge) - Pinned to Bottom */}
-          <div className="flex-shrink-0 p-3 border-t border-white/20 mt-auto bg-shop space-y-2">
+          <div className="flex-shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/20 mt-auto bg-shop space-y-2">
             <button
               onClick={handleLogout}
               className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-white/10 hover:bg-white/25 hover:shadow-md border border-white/20 transition-all cursor-pointer"
@@ -4750,7 +4757,7 @@ export default function POSBilling() {
       {/* Main Content Area */}
       <main
         ref={mainScrollRef}
-        className="flex-1 h-screen overflow-y-auto overflow-x-hidden min-w-0 px-3 sm:px-8 lg:px-12 pt-3 pb-8 relative flex flex-col animate-in fade-in duration-300 bg-white"
+        className="flex-1 h-dvh overflow-y-auto overflow-x-hidden min-w-0 px-3 sm:px-8 lg:px-12 pt-3 pb-8 relative flex flex-col animate-in fade-in duration-300 bg-white"
       >
         {/* Global Top Navbar */}
         <header className="flex-shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center py-4 border-b border-black/10 w-full mb-6 gap-4">
@@ -4795,7 +4802,7 @@ export default function POSBilling() {
         {/* Bill Generated — shown as a modal over the billing screen (not a new page) */}
         {completedBillData && (
           <div className="fixed inset-0 z-[390] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="flex flex-col gap-4 w-full max-w-[640px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94vh] overflow-y-auto animate-in zoom-in-95 duration-200">
+            <div className="flex flex-col gap-4 w-full max-w-[640px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94dvh] overflow-y-auto animate-in zoom-in-95 duration-200">
               {/* Header Bar */}
               <div className="flex justify-between items-center pb-2 border-b border-black/10">
                 <div>
@@ -5018,7 +5025,7 @@ export default function POSBilling() {
         {/* ── Advance Order created — shareable receipt modal ─────── */}
         {advanceReceipt && (
           <div className="fixed inset-0 z-[395] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="flex flex-col gap-4 w-full max-w-[520px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94vh] overflow-y-auto animate-in zoom-in-95 duration-200">
+            <div className="flex flex-col gap-4 w-full max-w-[520px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94dvh] overflow-y-auto animate-in zoom-in-95 duration-200">
               <div className="flex justify-between items-center pb-2 border-b border-black/10">
                 <div>
                   <div className="flex items-center gap-2">
@@ -5729,13 +5736,13 @@ export default function POSBilling() {
                                 setCouponValidationMessage(null);
                               }}
                               placeholder="e.g. WELCOME10"
-                              className="flex-1 uppercase font-bold tracking-wider bg-white border border-black/10 rounded-lg px-3 py-2 text-xs text-[#000000] placeholder:text-gray-400 focus:outline-none focus:border-[#D4AF37]"
+                              className="flex-1 min-w-0 uppercase font-bold tracking-wider bg-white border border-black/10 rounded-lg px-3 py-2 text-xs text-[#000000] placeholder:text-gray-400 focus:outline-none focus:border-[#D4AF37]"
                             />
                             <button
                               type="button"
                               onClick={handleApplyCoupon}
                               disabled={isValidatingCoupon || !couponCodeInput.trim()}
-                              className="px-3.5 py-2 rounded-lg bg-[#5A010B] text-white text-xs font-bold uppercase tracking-wider hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                              className="shrink-0 px-3.5 py-2 rounded-lg bg-[#5A010B] text-white text-xs font-bold uppercase tracking-wider hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                             >
                               {isValidatingCoupon ? "..." : "Apply"}
                             </button>
@@ -6259,7 +6266,7 @@ export default function POSBilling() {
         {/* ── Advance Order VIEW / RECEIVE-BALANCE dialog ────────── */}
         {selectedAdvance && advanceViewMode && (
           <div className="fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 max-h-[92dvh] overflow-y-auto animate-in zoom-in-95 duration-200">
               {advanceViewMode === "receive" ? (
                 (() => {
                   const selTotals = calculateOrderTotals(selectedAdvance);
@@ -7260,7 +7267,7 @@ export default function POSBilling() {
                     </p>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
+                <div className="inline-flex flex-wrap max-w-full items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
                   {(
                     [
                       ["all", "All Bills"],
@@ -9204,7 +9211,7 @@ export default function POSBilling() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5 xl:justify-end">
-                  <div className="inline-flex items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
+                  <div className="inline-flex flex-wrap max-w-full items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
                     <span className="text-[9px] font-black text-black uppercase tracking-wider px-2">View:</span>
                     {([
                       ["products", "Products & Stock", Boxes],
@@ -9733,7 +9740,7 @@ export default function POSBilling() {
         {/* Order Details Modal */}
         {selectedOrder && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-            <div className="bg-[#FFFFFF] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-[#FFFFFF] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90dvh]">
               {/* Modal Header */}
               <div className="p-6 border-b border-black/10 flex justify-between items-center bg-[#FFFFFF]">
                 <div>

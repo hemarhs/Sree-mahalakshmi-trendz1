@@ -136,7 +136,7 @@ export default function StockAdjustmentModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.3)] w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.3)] w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh]">
         {/* Header */}
         <div className="relative flex items-center justify-between overflow-hidden px-5 py-4 bg-gradient-to-br from-[#FBF3DE] via-white to-[#F6E7BF] text-black border-b border-[#D4AF37]/30">
           <div className="flex items-center gap-3">
