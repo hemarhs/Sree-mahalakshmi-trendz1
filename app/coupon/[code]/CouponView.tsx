@@ -215,7 +215,7 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
             </p>
 
             <div className="mt-2 flex items-end justify-center gap-3 md:justify-start">
-              <span className={`font-serif text-[clamp(3.6rem,12dvh,5.5rem)] font-bold leading-[0.9] ${FOIL}`}>
+              <span className={`inline-block px-1 pt-[0.12em] font-serif text-[clamp(3.6rem,12dvh,5.5rem)] font-bold leading-[1.05] ${FOIL}`}>
                 {coupon.percentage}%
               </span>
               <span className="pb-2 font-serif text-xl font-semibold uppercase tracking-[0.35em] text-white md:text-2xl">Off</span>
