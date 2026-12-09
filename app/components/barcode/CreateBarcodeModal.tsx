@@ -298,6 +298,13 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     .filter((it) => it.selected)
     .reduce((sum, it) => sum + (it.noOfLabels || 0), 0)
 
+  // Three separate values, never mixed:
+  // - currentLabels: the left-side form, i.e. the NEXT batch (always one new batch of one item)
+  // - queuedLabels / queue.length: everything already added to the Print Queue
+  // - totalLabelsNeeded: the queued batches ticked for printing
+  const currentLabels = Math.max(0, parseInt(noOfLabels || '0', 10) || 0)
+  const queuedLabels = queue.reduce((sum, it) => sum + (it.noOfLabels || 0), 0)
+
   const handleGenerateAndCommitStock = async () => {
     const selectedItems = queue.filter((it) => it.selected)
     if (selectedItems.length === 0) {
@@ -787,11 +794,12 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[
-                      ['Labels', String(Math.max(0, parseInt(noOfLabels || '0', 10) || 0))],
-                      [queue.length === 1 ? 'Batch Queued' : 'Batches Queued', String(queue.length)],
-                      ['To Print', String(totalLabelsNeeded)],
-                    ].map(([k, v]) => (
-                      <div key={k} className="rounded-xl border border-black/10 bg-white py-2">
+                      // Before anything is queued this previews the label count; after that it is the queue total.
+                      [queue.length > 0 ? 'Labels Queued' : 'Labels', String(queue.length > 0 ? queuedLabels : currentLabels), 'stat-labels'],
+                      [queue.length === 1 ? 'Batch Queued' : 'Batches Queued', String(queue.length), 'stat-batches'],
+                      ['To Print', String(totalLabelsNeeded), 'stat-to-print'],
+                    ].map(([k, v, id]) => (
+                      <div key={id} data-testid={id} className="rounded-xl border border-black/10 bg-white py-2">
                         <p className="text-base font-black text-black leading-none">{v}</p>
                         <p className="mt-1 text-[8.5px] font-black uppercase tracking-wider text-[#5A010B]">{k}</p>
                       </div>
@@ -947,9 +955,22 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                 {/* LABEL TEXT */}
                 <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                  <h3 className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-black">
-                    <Type size={14} className="text-[#5A010B]" /> Label Text
-                  </h3>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-black">
+                      <Type size={14} className="text-[#5A010B]" /> Label Text
+                    </h3>
+                    {/* The batch being set up now. Adding it to the queue starts a fresh one: 1 batch | 1 item | current labels. */}
+                    <div
+                      data-testid="next-batch"
+                      title="Next batch: 1 batch | 1 item | labels"
+                      className="flex items-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#FBF3DE] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#3F0008]"
+                    >
+                      <span className="text-[#5A010B]/70">Next batch</span>
+                      <span data-testid="next-batch-value" className="font-mono text-[11px] text-black">
+                        1 | 1 | {currentLabels}
+                      </span>
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-3">
                     <div>
                       <label htmlFor="barcode-no-of-labels" className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
