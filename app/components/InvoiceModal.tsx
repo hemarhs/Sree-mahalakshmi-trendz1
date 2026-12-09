@@ -95,7 +95,7 @@ export default function InvoiceModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[400] flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden border border-neutral-300 transform scale-100 animate-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[92dvh] sm:h-[88dvh] flex flex-col overflow-hidden border border-neutral-300 transform scale-100 animate-in zoom-in-95 duration-150">
         {/* Header Bar — Streamlined Single-Action Layout */}
         <div className="px-4 py-3 flex justify-between items-center bg-gradient-to-br from-[#FBF3DE] via-white to-[#F6E7BF] text-black border-b border-[#D4AF37]/30 shrink-0">
           <div className="flex items-center gap-2 sm:gap-3">

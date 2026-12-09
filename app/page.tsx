@@ -4,7 +4,7 @@ import AppFooter from "@/app/components/AppFooter";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white text-[#111111] font-sans flex flex-col justify-between selection:bg-[#5A010B] selection:text-white">
+    <div className="min-h-dvh bg-white text-[#111111] font-sans flex flex-col justify-between selection:bg-[#5A010B] selection:text-white">
       {/* Header */}
       <header className="border-b border-[#D4AF37]/20 py-4 px-6 sm:px-12 flex justify-between items-center bg-white/95 backdrop-blur-md sticky top-0 z-40 shadow-xs">
         <div className="flex items-center gap-3">

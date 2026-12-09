@@ -321,7 +321,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
             e.preventDefault()
             if (manualCode.trim()) void processBarcode(manualCode.trim())
           }}
-          className="group flex flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white p-1 shadow-xs transition-all focus-within:border-[#5A010B] focus-within:ring-2 focus-within:ring-[#D4AF37]/20"
+          className="group flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white p-1 shadow-xs transition-all focus-within:border-[#5A010B] focus-within:ring-2 focus-within:ring-[#D4AF37]/20"
         >
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5A010B] text-white">
             <ScanLine size={14} />

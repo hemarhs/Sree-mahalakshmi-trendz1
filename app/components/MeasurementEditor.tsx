@@ -130,7 +130,7 @@ export default function MeasurementEditor({ record, onClose, onSaved }: Props) {
       <div
         role="dialog"
         aria-label={editing ? "Edit measurements" : "Add measurements"}
-        className="bg-white w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
+        className="bg-white w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 bg-white border-b border-black/10 px-5 py-4 flex items-center justify-between z-10">

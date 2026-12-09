@@ -291,7 +291,7 @@ export default function AdminOrdersPage() {
   const avgBillValue = totalOrdersCount > 0 ? totalRevenue / totalOrdersCount : 0;
 
   return (
-    <div className="min-h-screen bg-white text-[#111111] font-sans p-4 sm:p-8">
+    <div className="min-h-dvh bg-white text-[#111111] font-sans p-4 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#D4AF37]/20 shadow-xs">

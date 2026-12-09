@@ -27,7 +27,7 @@ export default async function InvoicePage({
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans text-zinc-800">
+      <div className="min-h-dvh bg-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans text-zinc-800">
         <div className="w-12 h-12 rounded-lg border border-zinc-200 bg-white flex items-center justify-center mb-3 text-zinc-500 shadow-xs">
           <FileText className="w-6 h-6" />
         </div>
@@ -110,7 +110,7 @@ export default async function InvoicePage({
 
   return (
     <div
-      className={`min-h-screen bg-zinc-100/70 text-zinc-900 font-sans ${
+      className={`min-h-dvh bg-zinc-100/70 text-zinc-900 font-sans ${
         isEmbed ? "p-2 sm:p-4" : "py-8 px-3 sm:px-6"
       } flex flex-col items-center print:bg-white print:p-0 print:m-0`}
     >
