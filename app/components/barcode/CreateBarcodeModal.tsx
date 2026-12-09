@@ -6,7 +6,6 @@ import {
   X,
   Settings,
   Plus,
-  Trash2,
   Printer,
   Sparkles,
   Info,
@@ -113,6 +112,11 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
   // Queue of items to generate (Bottom Table)
   const [queue, setQueue] = useState<BarcodeQueueItem[]>([])
+  // Lets item selection read the queue without being re-run each time the queue changes.
+  const queueRef = useRef(queue)
+  useEffect(() => {
+    queueRef.current = queue
+  }, [queue])
 
   // Submission & Status
   const [generating, setGenerating] = useState(false)
@@ -134,9 +138,25 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     setProductSearch(prod.name)
     setDropdownOpen(false)
 
+    // Already queued: bring its values back into the fields above, which are the only place to edit it.
+    const queued = queueRef.current.find(
+      (it) => it.productId === (prod.productId ?? prod.id) && (it.variantId ?? null) === (prod.variantId ?? null)
+    )
+    if (queued) {
+      setItemCode(queued.barcodeValue)
+      setNoOfLabels('1')
+      setHeader(queued.header)
+      setLine1(queued.line1)
+      setLine2(queued.line2)
+      setLine3(queued.line3)
+      setLine4(queued.line4)
+      return
+    }
+
     // Set default item code (product barcode or generate new code)
     const code = prod.barcode || generateItemCode()
     setItemCode(code)
+    setNoOfLabels('1')
     setLine1(prod.name)
     setLine2(prod.category || '')
     setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: ₹${prod.price}`)
@@ -208,6 +228,15 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
   // Reprinting labels for stock already on hand is allowed for the existing code.
   const isBarcodeAlreadyAssigned = Boolean(assignedBarcode) && !(reprintStock && selectedProduct?.id === preselectedProductId)
 
+  // The queue row for the item picked above, if it has already been added.
+  const queuedItem = selectedProduct
+    ? queue.find(
+        (it) =>
+          it.productId === (selectedProduct.productId ?? selectedProduct.id) &&
+          (it.variantId ?? null) === (selectedProduct.variantId ?? null)
+      )
+    : undefined
+
   const handleAssignCode = () => {
     setItemCode(generateItemCode())
   }
@@ -233,38 +262,18 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     }
 
     const parsedLabels = parseInt(noOfLabels.trim(), 10)
-    if (isNaN(parsedLabels) || parsedLabels < 1) {
-      setStatusMessage({ type: 'error', text: 'Number of labels must be at least 1' })
-      return
-    }
-    const finalLabels = parsedLabels
-    const code = itemCode.trim().toUpperCase()
+    const finalLabels = !isNaN(parsedLabels) && parsedLabels > 0 ? parsedLabels : 1
 
-    // The same product (or size / colour) may be queued any number of times: each click adds a
-    // separate batch. One product can only carry one item code, though, so every batch of it must
-    // use the same code, otherwise the earlier labels would print a code that is not saved.
     const baseId = selectedProduct.productId ?? selectedProduct.id
     const variantId = selectedProduct.variantId ?? null
-    const otherCode = queue.find(
-      (it) => it.productId === baseId && (it.variantId ?? null) === variantId && it.barcodeValue !== code
-    )
-    if (otherCode) {
-      setStatusMessage({
-        type: 'error',
-        text: `${selectedProduct.name} is already queued with item code ${otherCode.barcodeValue}. Use the same code (${otherCode.barcodeValue}) or remove that batch first.`,
-      })
-      return
-    }
 
-    // Snapshot of the left-side form at this moment. Queue entries are never written to again,
-    // so later edits on the left only affect the next batch.
     const newItem: BarcodeQueueItem = {
       id: `queue_${Date.now()}_${Math.random()}`,
       productId: baseId,
       productName: selectedProduct.productName ?? selectedProduct.name,
       variantId,
       variantName: selectedProduct.variantName,
-      barcodeValue: code,
+      barcodeValue: itemCode.trim().toUpperCase(),
       price: selectedProduct.price,
       costPrice: selectedProduct.cost_price || 0,
       noOfLabels: finalLabels,
@@ -276,18 +285,25 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
       selected: true,
     }
 
-    setQueue((prev) => [...prev, Object.freeze(newItem) as BarcodeQueueItem])
+    // A second add of the same item updates its row (and keeps its tick) instead of duplicating it.
+    setQueue((prev) =>
+      queuedItem
+        ? prev.map((it) => (it.id === queuedItem.id ? { ...newItem, id: it.id, selected: it.selected } : it))
+        : [...prev, newItem]
+    )
+    // The count at the top starts again at 1 for the next entry.
+    setNoOfLabels('1')
     setStatusMessage(null)
-    // The left-side form keeps its values (label count included) so the current configuration stays visible.
   }
 
-  const handleRemoveQueueItem = (id: string) => {
-    setQueue((prev) => prev.filter((it) => it.id !== id))
-  }
-
-  // Only the print selection can change on a queued batch; its label details stay as they were added.
-  const handleToggleQueueItem = (id: string, selected: boolean) => {
-    setQueue((prev) => prev.map((it) => (it.id === id ? { ...it, selected } : it)))
+  const handleUpdateQueueItem = (
+    id: string,
+    field: keyof BarcodeQueueItem,
+    value: string | number | boolean
+  ) => {
+    setQueue((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, [field]: value } : it))
+    )
   }
 
   const handleToggleSelectAll = (checked: boolean) => {
@@ -297,13 +313,6 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
   const totalLabelsNeeded = queue
     .filter((it) => it.selected)
     .reduce((sum, it) => sum + (it.noOfLabels || 0), 0)
-
-  // Three separate values, never mixed:
-  // - currentLabels: the left-side form, i.e. the NEXT batch (always one new batch of one item)
-  // - queuedLabels / queue.length: everything already added to the Print Queue
-  // - totalLabelsNeeded: the queued batches ticked for printing
-  const currentLabels = Math.max(0, parseInt(noOfLabels || '0', 10) || 0)
-  const queuedLabels = queue.reduce((sum, it) => sum + (it.noOfLabels || 0), 0)
 
   const handleGenerateAndCommitStock = async () => {
     const selectedItems = queue.filter((it) => it.selected)
@@ -794,12 +803,11 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[
-                      // Before anything is queued this previews the label count; after that it is the queue total.
-                      [queue.length > 0 ? 'Labels Queued' : 'Labels', String(queue.length > 0 ? queuedLabels : currentLabels), 'stat-labels'],
-                      [queue.length === 1 ? 'Batch Queued' : 'Batches Queued', String(queue.length), 'stat-batches'],
-                      ['To Print', String(totalLabelsNeeded), 'stat-to-print'],
-                    ].map(([k, v, id]) => (
-                      <div key={id} data-testid={id} className="rounded-xl border border-black/10 bg-white py-2">
+                      ['Labels', String(Math.max(0, parseInt(noOfLabels || '0', 10) || 0))],
+                      ['In Queue', String(queue.length)],
+                      ['To Print', String(totalLabelsNeeded)],
+                    ].map(([k, v]) => (
+                      <div key={k} className="rounded-xl border border-black/10 bg-white py-2">
                         <p className="text-base font-black text-black leading-none">{v}</p>
                         <p className="mt-1 text-[8.5px] font-black uppercase tracking-wider text-[#5A010B]">{k}</p>
                       </div>
@@ -955,22 +963,9 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                 {/* LABEL TEXT */}
                 <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-black">
-                      <Type size={14} className="text-[#5A010B]" /> Label Text
-                    </h3>
-                    {/* The batch being set up now. Adding it to the queue starts a fresh one: 1 batch | 1 item | current labels. */}
-                    <div
-                      data-testid="next-batch"
-                      title="Next batch: 1 batch | 1 item | labels"
-                      className="flex items-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#FBF3DE] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#3F0008]"
-                    >
-                      <span className="text-[#5A010B]/70">Next batch</span>
-                      <span data-testid="next-batch-value" className="font-mono text-[11px] text-black">
-                        1 | 1 | {currentLabels}
-                      </span>
-                    </div>
-                  </div>
+                  <h3 className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-black">
+                    <Type size={14} className="text-[#5A010B]" /> Label Text
+                  </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-3">
                     <div>
                       <label htmlFor="barcode-no-of-labels" className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
@@ -1048,7 +1043,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
                             <input
                               type="checkbox"
                               checked={item.selected}
-                              onChange={(e) => handleToggleQueueItem(item.id, e.target.checked)}
+                              onChange={(e) => handleUpdateQueueItem(item.id, 'selected', e.target.checked)}
                               className="accent-[#5A010B] w-4 h-4 shrink-0 cursor-pointer"
                             />
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBF3DE] text-[11px] font-black text-[#3F0008]">
@@ -1060,36 +1055,22 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
                                 {item.barcodeValue} {item.variantName ? `· ${item.variantName}` : ''}
                               </p>
                             </div>
-                            <div className="flex items-center gap-1.5" data-testid="queue-labels">
+                            <div className="flex items-center gap-1.5">
                               <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider text-black/40">Labels</span>
                               <span className="flex w-14 h-8 items-center justify-center rounded-lg border border-[#D4AF37]/50 bg-[#FBF3DE] text-xs font-black text-black">
                                 {item.noOfLabels}
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveQueueItem(item.id)}
-                              aria-label="Remove"
-                              className="w-8 h-8 shrink-0 rounded-lg text-black/35 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
-                            >
-                              <Trash2 size={14} />
-                            </button>
                           </div>
-                          {/* Read-only snapshot of the label text as it was when this batch was added. */}
-                          <div className="mt-2.5 grid grid-cols-2 gap-2 pl-7 sm:grid-cols-5" data-testid="queue-lines">
+                          <div className="mt-2.5 grid grid-cols-2 gap-2 pl-7 sm:grid-cols-5">
                             {(['header', 'line1', 'line2', 'line3', 'line4'] as const).map((k) => (
-                              <div
+                              <span
                                 key={k}
-                                title={k === 'header' ? 'Header' : `Line ${k.slice(-1)}`}
-                                className="flex h-8 min-w-0 items-center rounded-lg border border-black/5 bg-[#FAFAF7] px-2"
+                                title={item[k] || undefined}
+                                className={`flex h-8 min-w-0 items-center rounded-lg border border-black/5 bg-black/[0.03] px-2 text-[11px] font-semibold select-none ${item[k] ? 'text-black' : 'text-black/30'}`}
                               >
-                                <span className="mr-1 shrink-0 text-[8px] font-black uppercase tracking-wider text-black/35">
-                                  {k === 'header' ? 'H' : `L${k.slice(-1)}`}
-                                </span>
-                                <span className={`truncate text-[11px] font-semibold ${item[k] ? 'text-black' : 'text-black/25'}`}>
-                                  {item[k] || '—'}
-                                </span>
-                              </div>
+                                <span className="truncate">{item[k] || (k === 'header' ? 'Header' : `Line ${k.slice(-1)}`)}</span>
+                              </span>
                             ))}
                           </div>
                         </div>
@@ -1099,7 +1080,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                   {queue.length > 0 && (
                     <div className="flex items-center justify-between border-t border-[#D4AF37]/30 bg-[#FBF3DE] px-4 py-2.5 text-[11px] font-bold text-[#3F0008]">
-                      <span className="flex items-center gap-1.5" data-testid="queue-total"><Info size={14} /> {totalLabelsNeeded} labels needed</span>
+                      <span className="flex items-center gap-1.5"><Info size={14} /> {totalLabelsNeeded} labels needed</span>
                       <span>{queue.filter((i) => i.selected).length} of {queue.length} selected</span>
                     </div>
                   )}
