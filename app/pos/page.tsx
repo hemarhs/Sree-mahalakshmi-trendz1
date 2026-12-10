@@ -3945,15 +3945,13 @@ export default function POSBilling() {
   };
 
   // Inventory export as an Excel workbook (.xlsx): styled header, filters, frozen header row, one row per
-  // size / colour. Column A is the real products.id from the database (never a running number or the barcode);
-  // the Barcode column holds only a real scanned / generated code, never the auto-made SKU.
+  // size / colour. No Product ID column (removed at the shop's request); the Barcode column holds only a real scanned / generated code, never the auto-made SKU.
   const exportInventoryCSV = () => {
     if (inventoryProducts.length === 0) {
       alert("No products in inventory to export.");
       return;
     }
     const headers = [
-      "Product ID",
       "Product Name",
       "Size / Colour",
       "Category",
@@ -3982,7 +3980,6 @@ export default function POSBilling() {
           const stock = Number(v.stock) || 0;
           const limit = Number(v.lowStockAlert) > 0 ? Number(v.lowStockAlert) : productLimit;
           rows.push([
-            p.id,
             p.name,
             v.name || "",
             p.category || "",
@@ -4003,12 +4000,11 @@ export default function POSBilling() {
       const price = Number(p.price ?? 0);
       const cost = Number(p.purchasePrice ?? 0);
       if (p.itemType === "service") {
-        rows.push([p.id, p.name, "", p.category || "", p.desc || "", p.barcode || "", r2(price), r2(cost), "", "", "Service", "", "", billing]);
+        rows.push([p.name, "", p.category || "", p.desc || "", p.barcode || "", r2(price), r2(cost), "", "", "Service", "", "", billing]);
         continue;
       }
       const stock = Number(p.stockQuantity ?? 0);
       rows.push([
-        p.id,
         p.name,
         "",
         p.category || "",
@@ -4028,7 +4024,7 @@ export default function POSBilling() {
       sheetName: "Inventory",
       headers,
       rows,
-      widths: [38, 28, 14, 14, 24, 14, 13, 13, 8, 12, 13, 14, 14, 12],
+      widths: [28, 14, 14, 24, 14, 13, 13, 8, 12, 13, 14, 14, 12],
       headerColor: "000000",
     });
     const url = URL.createObjectURL(blob);
@@ -9232,7 +9228,7 @@ export default function POSBilling() {
                     <>
                       <button
                         onClick={exportInventoryCSV}
-                        title="Download the inventory as an Excel sheet (.xlsx): one row per size / colour, with the real Product ID"
+                        title="Download the inventory as an Excel sheet (.xlsx): one row per size / colour"
                         className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-[#5A010B] bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-[#5A010B] hover:bg-[#5A010B]/10 transition-colors cursor-pointer"
                       >
                         <Download className="w-4 h-4" /> Export Excel
@@ -9448,7 +9444,7 @@ export default function POSBilling() {
                   <table className="w-full text-left border-collapse min-w-[1000px]">
                     <thead className="border-b border-black/10 select-none">
                       <tr>
-                        {["Product", "Category", "Stock", "Cost / Price", "Stock Value", "Status"].map((h, i) => (
+                        {["Product", "Category", "Stock", "Selling Price", "Stock Value", "Status"].map((h, i) => (
                           <th key={h} className={`px-4 py-4 text-[11px] font-black text-black uppercase tracking-wider ${i >= 2 && i <= 4 ? "text-right" : ""}`}>{h}</th>
                         ))}
                         <th className="px-4 py-4 text-[11px] font-black text-black uppercase tracking-wider text-right">Actions</th>
@@ -9545,7 +9541,6 @@ export default function POSBilling() {
                                   const fmt = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2 });
                                   const short = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
                                   const pr = productRange(p, "price");
-                                  const co = productRange(p, "cost");
                                   if (p.variants && p.variants.length > 0) {
                                     return (
                                       <span
@@ -9557,14 +9552,9 @@ export default function POSBilling() {
                                     );
                                   }
                                   return (
-                                    <>
-                                      <p className="text-sm font-black text-[#5A010B] whitespace-nowrap">
-                                        {pr.min === pr.max ? `₹${fmt(pr.min)}` : `₹${short(pr.min)} – ₹${short(pr.max)}`}
-                                      </p>
-                                      <p className="text-[10px] font-bold text-black/45 whitespace-nowrap">
-                                        Cost {co.min === co.max ? `₹${fmt(co.min)}` : `₹${short(co.min)} – ₹${short(co.max)}`}
-                                      </p>
-                                    </>
+                                    <p className="text-sm font-black text-[#5A010B] whitespace-nowrap">
+                                      {pr.min === pr.max ? `₹${fmt(pr.min)}` : `₹${short(pr.min)} – ₹${short(pr.max)}`}
+                                    </p>
                                   );
                                 })()}
                               </td>
@@ -9640,7 +9630,6 @@ export default function POSBilling() {
                             {isExpanded && p.variants && p.variants.length > 0 &&
                               p.variants.map((v, vi) => {
                                 const vPrice = Number(v.price ?? p.price ?? 0);
-                                const vCost = Number(v.cost ?? p.purchasePrice ?? 0);
                                 const vLimit = Number(v.lowStockAlert) > 0 ? Number(v.lowStockAlert) : stockLimitOf(p);
                                 const vLow = vLimit > 0 && v.stock > 0 && v.stock <= vLimit;
                                 const vStatus =
@@ -9681,7 +9670,6 @@ export default function POSBilling() {
                                     </td>
                                     <td className="px-4 py-2.5 text-right">
                                       <p className="text-xs font-black text-[#5A010B]">₹{vPrice.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
-                                      <p className="text-[10px] font-bold text-black/45">Cost ₹{vCost.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
                                     </td>
                                     <td className="px-4 py-2.5 text-right text-xs font-black text-black">
                                       ₹{(Math.max(0, v.stock) * vPrice).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
